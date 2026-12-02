@@ -153,6 +153,24 @@ dokladnie, z sufiksem dostawcy (`37246/KAN`); warianty nie sa zwracane.
   (np. `ai-20261021-153259-plik`) i dziennik starych wartosci w sklepie.
   Cofniecie pomija pola zmienione w sklepie po tym zapisie. Cofnac mozna tez
   przyciskiem w WooCommerce > AlkanInator API.
+- Lustro produkcji w AlkanLocal (od 2026-11-18; decyzja uzytkownika: AlkanLocal ma
+  produkty z produkcji, produkty tylko w AlkanLocal sa nieistotne):
+  `py scripts/mirror_prod_to_alkanlocal.py --input cache/woo_api/prod/katalog_prod_<data>.xlsx`
+  (plik z `--profile prod pull --all`, slugi z `cache/woo_api/knowledge.json` z produkcji).
+  Zapisuje przez WooCommerce w lokalnym WordPressie (`scripts/alkanlocal_mirror.php`,
+  odmawia, gdy siteurl nie jest lokalny), NIE przez API mostu - most nie tworzy produktow
+  ani nie zapisuje cen i stanow, a 12 tys. produktow przekroczyloby jego limit. Kroki:
+  brakujace atrybuty globalne / kategorie / klasy wysylkowe, kosz dla produktow spoza
+  produkcji, brakujace zdjecia z `alkan.pl/wp-content/uploads` do tej samej sciezki,
+  puste produkty z ID z produkcji PRZED zalacznikami (pierwszy przebieg: nowe zalaczniki
+  zajely 531 ID produktow; zalacznik na takim ID jest przenoszony), zalaczniki (bez
+  miniatur; `--thumbnails` je generuje), produkty (wszystkie pola pliku; powtorzone na
+  produkcji SKU i EAN zapisuje bez kontroli unikalnosci,
+  tresc z `<script>`, ceny, stany, EAN, atrybuty z `Product Attributes`), relacje po SKU,
+  liczniki. Cofniecie = kopia bazy zrobiona przed uruchomieniem (mysqldump do
+  `C:\laragon\backup\mysql\`). Raport: `reports/alkanlocal_mirror/`. Kontrola: `pull` z
+  AlkanLocal tych samych ID daje 0 roznic poza data modyfikacji i hostem. Kategorie
+  istniejace tylko w AlkanLocal zostaja (puste). Test: `tests/test_mirror_prod_to_alkanlocal.py`.
 - Aplikacja "Wgraj zmiany do sklepu" (od 2026-11-02, dla osob bez terminala):
   dwuklik `Wgraj zmiany do sklepu.bat` (albo `py src/woo_preview_app.py`) otwiera
   strone w przegladarce. Nowy komputer: Python z py launcherem + `Instalacja.bat`
