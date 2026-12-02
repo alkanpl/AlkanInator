@@ -41,9 +41,8 @@ types:
 # LGY: do 1 mm2 to H05V-K 300/500 V, od 1,5 mm2 H07V-K 450/750 V.
 lgy_voltage: {max_h05_mm2: 1.0, h05: "500", h07: "750"}
 
-# Producent kabli to zawsze "Polski Producent" (decyzja uzytkownika 2026-10-07) - dotyczy typow z listy.
-polish_producer_types: [YDY, YDYp, YKY, OWY, OMY, OMYP, LGY, H07V-U, H07RN-F, Bezhalogenowe N2XH-J, Ognioodporny HDGSżo, Przeciwpożarowy YnTKSYekw]
-polish_producer: Polski Producent
+# Producent kabla = fabryka z "Dane producenta" (marka z listy BaseLinkera, src/shop_brands.py).
+# Dawna regula "zawsze Polski Producent" (2026-10-07) przestala obowiazywac po migracji Producent -> Marka (2026-11).
 
 # Atrybuty kopiowane z rodzenstwa, gdy u produktu sa puste.
 sibling_attributes: [Typ, Kolor, Liczba żył, "Przekrój żyły [mm]", Dane producenta, "Napięcie [V]", Typ izolacji, Ekranowany, Żyła ochronna, Materiał powłoki, Budowa żyły]

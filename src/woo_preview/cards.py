@@ -648,14 +648,16 @@ def render_card(
     title = values.get("Title", "")
     # Sklep od wtyczki bridge 2.1.1 wysyła kolumnę "EAN"; starsze pliki mają "hwp_product_gtin".
     ean = (values.get("EAN") or values.get("hwp_product_gtin") or "").strip()
-    manufacturer = ", ".join(split_list(values.get(ATTRIBUTE_PREFIX + "Producent", "")))
+    # Producent to marka (kolumna "Marki", wtyczka bridge 2.3+); starsze pliki maja tylko atrybut "Producent".
+    manufacturer_columns = {"Marki"} if values.get("Marki", "").strip() else {ATTRIBUTE_PREFIX + "Producent"}
+    manufacturer = ", ".join(split_list(values.get(next(iter(manufacturer_columns)), "")))
     badges = ""
     if ean or manufacturer:
         items = []
         if ean:
             items.append(f'<p class="product-spec-badge product-spec-badge--ean"><span class="lbl">EAN:</span> <span class="val">{html.escape(ean)}</span></p>')
         if manufacturer:
-            mark = _mark({ATTRIBUTE_PREFIX + "Producent"}, changed)
+            mark = _mark(manufacturer_columns, changed)
             items.append(f'<p class="product-spec-badge product-spec-badge--manufacturer{mark}"><span class="lbl">Producent:</span> <span class="val">{html.escape(manufacturer)}</span></p>')
         badges = f'<div class="product-purchase-meta">{"".join(items)}</div>'
 

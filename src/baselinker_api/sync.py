@@ -13,6 +13,7 @@ from typing import Any, Callable
 from baselinker_api.client import BaseLinkerClient, RateLimiter, call_with_retry
 from baselinker_api.images import build_images_payload
 from baselinker_api.input_data import ProductRecord, load_product_records
+from shop_brands import ShopBrands
 
 
 LogFn = Callable[[str], None]
@@ -220,6 +221,26 @@ def build_category_maps(categories: list[dict[str, Any]]) -> tuple[dict[str, int
     for duplicate in duplicates:
         mapping.pop(duplicate, None)
     return mapping, duplicates
+
+
+def apply_shop_brands(records: list[ProductRecord], brands: ShopBrands, log: Callable[[str], None]) -> None:
+    """Producent = marka sklepu z listy BaseLinkera: dawna nazwa (Berker, Osram) idzie jako Hager, Ledvance."""
+    if not brands:
+        return
+    renamed: dict[tuple[str, str], int] = {}
+    for record in records:
+        if not record.manufacturer_name:
+            continue
+        match = brands.resolve(record.manufacturer_name)
+        if match.rule == "no_brand":
+            record.warnings.append(f"Producent {record.manufacturer_name} nie ma marki w sklepie (lista BaseLinkera).")
+        elif match.rule == "by_data":
+            record.warnings.append(f"Producent {record.manufacturer_name}: wpisz fabrykę z danych producenta (np. Elektrokabel, NKT).")
+        if match.brand and match.name != record.manufacturer_name:
+            renamed[(record.manufacturer_name, match.name)] = renamed.get((record.manufacturer_name, match.name), 0) + 1
+            record.manufacturer_name = match.name
+    for (old, new), count in sorted(renamed.items()):
+        log(f"Producent {old} -> {new} (marka z listy BaseLinkera): {count} prod.")
 
 
 def build_manufacturer_maps(manufacturers: list[dict[str, Any]]) -> tuple[dict[str, int], set[str]]:
@@ -603,6 +624,7 @@ def sync_inventory(
     destination = Path(report_dir) if report_dir else default_report_dir()
     destination.mkdir(parents=True, exist_ok=True)
     records = load_product_records(source_path)
+    apply_shop_brands(records, ShopBrands.load(), logger)
     limiter = RateLimiter(options.requests_per_minute)
 
     requires_catalog_index = options.match_by in {"sku", "ean"} or (

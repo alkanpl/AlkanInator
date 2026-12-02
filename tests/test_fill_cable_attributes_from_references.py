@@ -14,6 +14,26 @@ from fill_cable_attributes_from_references import (  # noqa: E402
     voltage_from_title,
 )
 
+
+# Lista marek jak z API sklepu: kable maja producenta-fabryke (src/shop_brands.py), nie "Polski Producent".
+from unittest.mock import patch  # noqa: E402
+
+from shop_brands import ShopBrands  # noqa: E402
+
+TEST_BRANDS = ShopBrands.from_knowledge({
+    "brands": [{"name": "Elektrokabel", "slug": "elektrokabel", "baselinker_id": 1937263, "producer_company": "ELEKTROKABEL"}],
+    "brand_rules": {"by_data": ["polski-producent"], "no_brand": []},
+})
+_brands_patch = patch.object(ShopBrands, "load", return_value=TEST_BRANDS)
+
+
+def setUpModule() -> None:
+    _brands_patch.start()
+
+
+def tearDownModule() -> None:
+    _brands_patch.stop()
+
 NAMES = ("Typ", "Kolor", "Liczba żył", "Przekrój żyły [mm]", "Napięcie [V]", "Typ izolacji", "Ekranowany",
          "Żyła ochronna", "Producent", "Długość", "Dane producenta")
 
@@ -47,6 +67,16 @@ class HelpersTest(unittest.TestCase):
 class DecideTest(unittest.TestCase):
     rules = load_rules()
 
+    def test_polish_producer_becomes_the_factory_from_producer_data(self) -> None:
+        known = row("k", "590/EKB/100m", "Przewód YDY 3x1,5 450/750V biały 100m", Typ="YDY",
+                    **{"Producent": "Polski Producent", "Dane producenta": "ELEKTROKABEL, Turek"})
+        unknown = row("u", "591/XYZ/100m", "Przewód YDY 3x2,5 450/750V biały 100m", Typ="YDY",
+                      **{"Producent": "Polski Producent", "Dane producenta": ""})
+        changes, conflicts = decide([known, unknown], self.rules)
+        self.assertEqual(by_attr(changes)[("k", "Producent")].new, "Elektrokabel")
+        self.assertNotIn(("u", "Producent"), by_attr(changes))
+        self.assertIn(("Producent", "Polski Producent"), [(c.attribute, c.old) for c in conflicts])
+
     def test_new_1m_row_takes_siblings_title_and_type(self) -> None:
         new = row("n", "590/EKB", "Przewód instalacyjny YDYżo 450/750V 4x1,5 biały 1m")
         sibling = row("s", "590/EKB/100m", "Przewód YDYżo 450/750 4x1,5 biały 100m", Typ="YDY", Kolor="Biały",
@@ -59,7 +89,7 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(result[("n", "Ekranowany")].new, "Nie")
         self.assertEqual(result[("n", "Żyła ochronna")].new, "Tak")
         self.assertEqual(result[("n", "Długość")].new, "1 m")
-        self.assertEqual(result[("n", "Producent")].new, "Polski Producent")
+        self.assertNotIn(("n", "Producent"), result)  # odcinek bez atrybutu "Producent"
         # rodzenstwo 100 m dostaje wartosci wyliczone z wlasnego tytulu i typu
         self.assertEqual(result[("s", "Żyła ochronna")].new, "Tak")
 

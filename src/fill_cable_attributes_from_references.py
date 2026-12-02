@@ -6,8 +6,9 @@ Kolejnosc zrodel dla pustego atrybutu (``dictionaries/cable_attribute_rules.yaml
 3. wartosc typowa dla typu kabla (YDY: PVC, nieekranowany, 750 V ...).
 
 Istniejace wartosci zostaja; gdy tytul albo typ mowia co innego, produkt trafia do
-arkusza "Konflikty" (status WARNING) bez zmiany. Wyjatki: ``Producent`` kabli to
-zawsze ``Polski Producent`` (decyzja 2026-10-07), a ``Długość`` ``1m`` -> ``1 m``.
+arkusza "Konflikty" (status WARNING) bez zmiany. Wyjatki: ``Producent`` ``Polski Producent``
+zmienia sie na fabryke z ``Dane producenta`` (marka z listy BaseLinkera, np. Elektrokabel -
+od migracji Producent -> Marka 2026-11), a ``Długość`` ``1m`` -> ``1 m``.
 
 Wejscie to eksport WP All Export (albo jego kopia z ``output/``), wynik to pelna
 kopia pliku - zmieniaja sie tylko kolumny ``Atrybut produktu: ...``.
@@ -27,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from shop_brands import ShopBrands
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RULES = ROOT / "dictionaries" / "cable_attribute_rules.yaml"
@@ -130,12 +133,14 @@ def majority(values: list[str]) -> tuple[str, bool]:
     return counts.most_common(1)[0][0], len(counts) == 1
 
 
-def decide(rows: list[dict[str, Any]], rules: dict[str, Any]) -> tuple[list[Change], list[Change]]:
+def decide(
+    rows: list[dict[str, Any]], rules: dict[str, Any], brands: ShopBrands | None = None
+) -> tuple[list[Change], list[Change]]:
     families: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         families[family_key(text(row.get("Sku")))].append(row)
     sibling_attrs = rules.get("sibling_attributes", [])
-    polish_types = set(rules.get("polish_producer_types", []))
+    brands = brands if brands is not None else ShopBrands.load()
     changes: list[Change] = []
     conflicts: list[Change] = []
 
@@ -167,8 +172,14 @@ def decide(rows: list[dict[str, Any]], rules: dict[str, Any]) -> tuple[list[Chan
             else:
                 put(name, value, source)
 
-        if cable_type in polish_types and "Producent" in attrs and attrs["Producent"] != rules["polish_producer"]:
-            new["Producent"] = (rules["polish_producer"], "decyzja uzytkownika 2026-10-07", "OK", "")
+        # Producent zbiorczy (Polski Producent) albo pusty -> fabryka z "Dane producenta".
+        if "Producent" in attrs and (not attrs["Producent"] or brands.resolve(attrs["Producent"]).rule == "by_data"):
+            factory = brands.brand_for_producer_data(current.get("Dane producenta", ""))
+            if factory:
+                new["Producent"] = (factory.name, "dane producenta", "OK", "")
+            elif attrs["Producent"]:
+                conflicts.append(Change(row_id, sku, title, "Producent", attrs["Producent"], "", "dane producenta", "WARNING",
+                                        "Polski Producent nie jest marka - ustaw fabryke (Dane producenta)"))
         length = attrs.get("Długość", "")
         if re.fullmatch(r"\d+m", length):
             new["Długość"] = (length[:-1] + " m", "regula", "OK", "")

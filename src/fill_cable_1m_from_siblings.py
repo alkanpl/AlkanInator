@@ -7,7 +7,9 @@ u wiekszosci konfekcji (tag grupy wariantow, kampanie, tagi paczkomatowe).
 ``DISABLE`` (wylaczony krazek 100 m) i tagi eventowe nie sa kopiowane nigdy.
 
 Decyzje sklepu:
-- ``Producent`` kabli to zawsze ``Polski Producent`` (nie NKT/Elektrokabel/Zamel),
+- ``Producent`` kabla to fabryka z ``Dane producenta`` (Elektrokabel, NKT, Elpar...) -
+  marka z listy producentow BaseLinkera (src/shop_brands.py); ``Polski Producent`` nie jest
+  juz marka (od migracji Producent -> Marka, 2026-11),
 - ``Dlugosc`` zapisujemy jak u rodzenstwa, ze spacja: ``1 m``,
 - atrybuty, ktorych rodzenstwo nie ma (napiecie, izolacja, ekran, zyla
   ochronna), sa uzupelniane z tytulu tylko gdy sa puste.
@@ -43,6 +45,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from shop_brands import ShopBrands
 from shop_attribute_values import (
     DEFAULT_RULES as DEFAULT_VALUE_RULES,
     DEFAULT_SNAPSHOT,
@@ -75,10 +78,10 @@ MIN_CONTENT = 20
 # DISABLE wylacza krazek 100 m, ElektroTargi to tag eventowy - zadnego nie dziedziczymy.
 IGNORED_TAGS = {"DISABLE", "ElektroTargi Alkan 2026"}
 
-PRODUCER = "Polski Producent"
 LENGTH_VALUE = "1 m"
 LENGTH_ATTR = "Długość"
 PRODUCER_ATTR = "Producent"
+PRODUCER_DATA_ATTR = "Dane producenta"
 # Kable YDY/YDYp/OWY/OMY maja izolacje i powloke z PVC i nie sa ekranowane.
 PVC_TYPES = ("YDY", "OWY", "OMY")
 
@@ -290,7 +293,10 @@ def title_warnings(title: str) -> list[str]:
     return warnings
 
 
-def decide_row(row: dict[str, Any], siblings: list[dict[str, Any]], attr_columns: list[str]) -> list[Change]:
+def decide_row(
+    row: dict[str, Any], siblings: list[dict[str, Any]], attr_columns: list[str], brands: ShopBrands | None = None
+) -> list[Change]:
+    brands = brands if brands is not None else ShopBrands.load()
     row_id = text(row.get("id"))
     sku = text(row.get(SKU_COLUMN))
     title = text(row.get(TITLE_COLUMN))
@@ -321,7 +327,14 @@ def decide_row(row: dict[str, Any], siblings: list[dict[str, Any]], attr_columns
             add(column, LENGTH_VALUE, "regula", "OK")
             continue
         if name == PRODUCER_ATTR:
-            add(column, PRODUCER, "decyzja uzytkownika", "OK")
+            data_column = ATTR_PREFIX + PRODUCER_DATA_ATTR
+            data = text(row.get(data_column)) or majority([text(s.get(data_column)) for s in siblings])[0]
+            factory = brands.brand_for_producer_data(data)
+            if factory:
+                add(column, factory.name, "dane producenta", "OK")
+            else:
+                changes.append(Change(row_id, sku, title, column, own, own, "dane producenta", "DO_SPRAWDZENIA",
+                                      f"brak marki dla danych producenta: {data or '(puste)'}"))
             continue
         value, unanimous = majority([text(s.get(column)) for s in siblings])
         if value:

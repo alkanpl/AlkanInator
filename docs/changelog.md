@@ -2,6 +2,15 @@
 
 Najważniejsze zmiany dla osób korzystających z AlkanInatora, od najnowszych. Jak z nich korzystać: [instrukcja](instrukcja.md).
 
+## 2026-12-02
+
+- **Producent to teraz marka – taka jak w BaseLinkerze.** Sklep pokazuje producenta z Produkty → Marki, a lista marek to lista producentów z BaseLinkera. AlkanInator to rozumie:
+  - plik pobrany ze sklepu ma kolumnę „Marki” (np. produkt Berker ma markę Hager). Markę można poprawić w pliku i wgrać, ale tylko na markę, która już jest w sklepie;
+  - dawne nazwy są zamieniane na markę z listy: Berker → Hager, Osram → Ledvance, Edo → Elhurt, Philips → Signify Lighting, Högert → GTV, Steinel → Lange Łukaszuk. Dotyczy pliku importu do BaseLinkera i zapisu do BaseLinkera przez API, więc BaseLinker nie dostanie już producenta, którego nie ma na liście;
+  - podgląd „Wgraj zmiany do sklepu” pokazuje producenta z marki;
+  - „Polski Producent” nie jest już producentem kabli. Uzupełnianie kabli wpisuje fabrykę z „Dane producenta” (Elektrokabel, NKT, Elpar…). Gdy danych producenta brak, produkt trafia do sprawdzenia.
+- Listę marek odświeża to samo polecenie co resztę wiedzy o sklepie (`knowledge`). Wymaga wtyczki AlkanInator Bridge 2.3 w sklepie.
+
 ## 2026-11-18
 
 - **Nazwy do Ekonoma – nowy format pliku wynikowego.** Plik z gotowymi nazwami ma teraz kodowanie UTF-8 z BOM i tylko trzy kolumny: Kod towaru, Nazwa towaru i Nazwa dodatkowa (bez LP, kodu producenta, jednostki, ceny i waluty). Dzięki UTF-8 znaki takie jak „°” czy „≤” nie zamieniają się już w „?”. Pliki z Ekonoma na wejściu i raport kontrolny bez zmian.
