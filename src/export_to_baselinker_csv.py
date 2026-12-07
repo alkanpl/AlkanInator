@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from shop_brands import ShopBrands
 from utils import compact_spaces, is_blank, load_yaml, normalize_header, read_products
 
 
@@ -463,6 +464,9 @@ def build_baselinker_rows(
 ) -> list[dict[str, str]]:
     if sku_format == "producer_suffix" and producer_suffixes is None:
         producer_suffixes = load_producer_suffixes()
+    # Producent w BaseLinkerze = marka sklepu (Berker -> Hager, Osram -> Ledvance); sufiks SKU i
+    # atrybut "Producent" zostaja wg nazwy z pliku.
+    shop_brands = ShopBrands.load()
 
     rows: list[dict[str, str]] = []
     for _, row in df.iterrows():
@@ -512,7 +516,7 @@ def build_baselinker_rows(
                 "name": name,
                 "sku": export_sku,
                 "ean": ean,
-                "manufacturer_name": producer,
+                "manufacturer_name": shop_brands.manufacturer_name(producer),
                 "category": category,
                 "description": description,
                 "features": json.dumps(features, ensure_ascii=False, separators=(",", ":")),

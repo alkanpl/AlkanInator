@@ -113,7 +113,9 @@ dokladnie, z sufiksem dostawcy (`37246/KAN`); warianty nie sa zwracane.
   tagi), od wtyczki 2.1 takze `dictionaries/woo_variant_groups_snapshot.tsv`
   (grupy WPC Linked Variation: tagi i osie, uklad jak
   `alkanlocal_wpclv_groups.tsv`) i pelny JSON `cache/woo_api/knowledge.json`
-  (kolumny, ktore sa zapisywalne, formaty, jednostki). Odswiezaj przed praca na wartosciach
+  (kolumny, ktore sa zapisywalne, formaty, jednostki). Od wtyczki 2.3 takze
+  `dictionaries/woo_brands_snapshot.json` (marki = producenci z BaseLinkera, patrz
+  "Producent = marka" nizej). Odswiezaj przed praca na wartosciach
   atrybutow zamiast zrzutow z MySQL.
 - `pull --output plik.xlsx` - produkty w ukladzie WP All Export (arkusz
   `Worksheet`, te same naglowki: `Kategorie produktów`, `Product Tags`,
@@ -134,7 +136,7 @@ dokladnie, z sufiksem dostawcy (`37246/KAN`); warianty nie sa zwracane.
   "modyfikuj tylko jawnie wskazane kolumny"). Nowe tagi i wartosci atrybutow
   powstaja tylko z `--allow-new-terms`. Nowe zdjecia z `Image URL` dry-run
   sprawdza (JPG 1000x1000, inaczej blad). Wyczyszczenie `Content`,
-  `Short Description` albo `Image URL` wymaga `--allow-destructive`. Sklep
+  `Short Description`, `Image URL` albo `Marki` wymaga `--allow-destructive`. Sklep
   zapisuje produkt tylko, gdy jego zmiany sa identyczne jak w dry-run
   (`_plan_hash`); inaczej blad "zmiany roznia sie od podgladu" - uruchom push
   jeszcze raz.
@@ -142,6 +144,24 @@ dokladnie, z sufiksem dostawcy (`37246/KAN`); warianty nie sa zwracane.
   (np. `ai-20261021-153259-plik`) i dziennik starych wartosci w sklepie.
   Cofniecie pomija pola zmienione w sklepie po tym zapisie. Cofnac mozna tez
   przyciskiem w WooCommerce > AlkanInator API.
+- Lustro produkcji w AlkanLocal (od 2026-11-18; decyzja uzytkownika: AlkanLocal ma
+  produkty z produkcji, produkty tylko w AlkanLocal sa nieistotne):
+  `py scripts/mirror_prod_to_alkanlocal.py --input cache/woo_api/prod/katalog_prod_<data>.xlsx`
+  (plik z `--profile prod pull --all`, slugi z `cache/woo_api/knowledge.json` z produkcji).
+  Zapisuje przez WooCommerce w lokalnym WordPressie (`scripts/alkanlocal_mirror.php`,
+  odmawia, gdy siteurl nie jest lokalny), NIE przez API mostu - most nie tworzy produktow
+  ani nie zapisuje cen i stanow, a 12 tys. produktow przekroczyloby jego limit. Kroki:
+  brakujace atrybuty globalne / kategorie / klasy wysylkowe, kosz dla produktow spoza
+  produkcji, brakujace zdjecia z `alkan.pl/wp-content/uploads` do tej samej sciezki,
+  puste produkty z ID z produkcji PRZED zalacznikami (pierwszy przebieg: nowe zalaczniki
+  zajely 531 ID produktow; zalacznik na takim ID jest przenoszony), zalaczniki (bez
+  miniatur; `--thumbnails` je generuje), produkty (wszystkie pola pliku; powtorzone na
+  produkcji SKU i EAN zapisuje bez kontroli unikalnosci,
+  tresc z `<script>`, ceny, stany, EAN, atrybuty z `Product Attributes`), relacje po SKU,
+  liczniki. Cofniecie = kopia bazy zrobiona przed uruchomieniem (mysqldump do
+  `C:\laragon\backup\mysql\`). Raport: `reports/alkanlocal_mirror/`. Kontrola: `pull` z
+  AlkanLocal tych samych ID daje 0 roznic poza data modyfikacji i hostem. Kategorie
+  istniejace tylko w AlkanLocal zostaja (puste). Test: `tests/test_mirror_prod_to_alkanlocal.py`.
 - Aplikacja "Wgraj zmiany do sklepu" (od 2026-11-02, dla osob bez terminala):
   dwuklik `Wgraj zmiany do sklepu.bat` (albo `py src/woo_preview_app.py`) otwiera
   strone w przegladarce. Nowy komputer: Python z py launcherem + `Instalacja.bat`
@@ -287,6 +307,24 @@ plikow XLSX.
 
 ## Zapamietane decyzje uzytkownika
 
+- **Producent = marka z listy BaseLinkera** (produkcja: migracja zrobiona, stan na 2026-12-02; opis w repo
+  AlkanLocal: `MIGRACJA_PRODUCENT_NA_MARKE.md`, mu-plugin `alkan-marka`). Producent
+  produktu to marka WooCommerce `product_brand` - w pliku z `pull` kolumna `Marki`
+  (wtyczka bridge 2.3+, zapisywalna, tylko istniejace marki; nowej marki API nie
+  tworzy). Lista marek = 86 producentow z BaseLinkera; marki handlowe sa scalone
+  z firma: Berker -> Hager, Osram -> Ledvance, Edo -> Elhurt, Philips/Pila ->
+  Signify Lighting, Hogert -> GTV, Steinel -> Lange Lukaszuk itd. GE, ANS, GP i
+  Sunco sa bez marki. Dane producenta (GPSR) sa w marce, karta produktu pokazuje je
+  z marki. Rozpoznawanie nazw: `src/shop_brands.py` (`ShopBrands.load()`,
+  `resolve()`, `manufacturer_name()`), dane z `dictionaries/woo_brands_snapshot.json`
+  (`knowledge`). Producenta do BaseLinkera (`manufacturer_name`) podawaj nazwa
+  marki - `export_to_baselinker_csv.py` i `baselinker_api/sync.py` same zamieniaja
+  dawne nazwy. Atrybut `Producent` w produktach zostaje (nazwa handlowa, np. Berker
+  w tytule i SKU-sufiksie); gdy import zmieni sam atrybut, sklep przestawi marke
+  wg tabeli scalen. Nowy producent = najpierw w BaseLinkerze, potem marka o tej
+  samej nazwie w sklepie (Produkty -> Marki). Nie tworz marek spoza listy.
+  **Powod:** BaseLinker jest zrodlem producentow; nazwa rozna od marki w sklepie
+  dodalaby druga marke przy synchronizacji.
 - Dopasowanie produktu po SKU w `find_product_row_by_sku` idzie od
   najdokladniejszego: pelny kod -> kod bez sufiksu dostawcy (`/KON`, `/KAN`) ->
   stare luzne dopasowanie po czlonie przed pierwszym ukosnikiem. Niejednoznacznosc
@@ -609,8 +647,9 @@ plikow XLSX.
   atrybuty, `Dane producenta`, klase wysylkowa i tagi obecne u wiekszosci
   rodzenstwa (tag grupy wariantow, kampania, tagi paczkomatowe - `Wyklucz
   paczkomat` tez, bo 1 m kupuje sie na metry); `DISABLE` i tagi eventowe nie
-  przechodza. **Producent kabli to zawsze `Polski Producent`** (decyzja
-  uzytkownika 2026-10-07, nie NKT/Elektrokabel/Zamel/Inny), `Dlugosc` = `1 m`
+  przechodza. **Producent kabla = fabryka z `Dane producenta`** (marka z
+  listy BaseLinkera, np. Elektrokabel, NKT, Elpar; dawne "zawsze `Polski Producent`"
+  z 2026-10-07 nieaktualne od migracji Producent -> Marka), `Dlugosc` = `1 m`
   ze spacja. Napiecie/izolacja/ekran/zyla ochronna uzupelniane z tytulu tylko
   gdy puste. Tytul odcinka: przekroj z `x` (nie `×`/`X`, jak u rodzenstwa),
   napiecie z jednostka (`450/750V`), kolor z atrybutu, na koncu `1m`. Wynik: kopia eksportu w `output/`, kontrola w `reports/`.

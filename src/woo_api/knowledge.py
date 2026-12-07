@@ -21,6 +21,8 @@ SHOP_TERM_COLUMNS = ["taxonomy", "term_id", "name", "slug", "count"]
 # Uklad dictionaries/alkanlocal_wpclv_groups.tsv (fill_variant_tags_from_siblings.py, podglad zmian).
 VARIANT_GROUP_COLUMNS = ["name", "status", "source", "terms", "count", "attributes", "images", "swatches", "dropdown"]
 VARIANT_GROUPS_FILE = "woo_variant_groups_snapshot.tsv"
+# Marki = producenci z BaseLinkera z danymi producenta i dawnymi nazwami (src/shop_brands.py).
+BRANDS_FILE = "woo_brands_snapshot.json"
 GENERATOR = "py src/woo_api_cli.py knowledge"
 
 
@@ -84,6 +86,23 @@ def write_variant_groups(knowledge: dict[str, Any], dictionaries_dir: Path) -> P
     source = urlparse(knowledge.get("site_url", "")).netloc or "sklep"
     path = dictionaries_dir / VARIANT_GROUPS_FILE
     _write_tsv(path, f"Grupy wariantow WPC Linked Variation z API sklepu {source}", VARIANT_GROUP_COLUMNS, variant_group_rows(groups))
+    return path
+
+
+def write_brands(knowledge: dict[str, Any], dictionaries_dir: Path) -> Path | None:
+    """Lista marek; None, gdy wtyczka sklepu jej nie podaje (wersja API przed 2.3)."""
+    brands = knowledge.get("brands")
+    if brands is None:
+        return None
+    path = dictionaries_dir / BRANDS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "_comment": f"Marki (producenci z BaseLinkera) z API sklepu, zrzut {date.today().isoformat()}. Generuje: {GENERATOR} - nie edytowac recznie.",
+        "site_url": knowledge.get("site_url", ""),
+        "brands": sorted(brands, key=lambda item: str(item.get("name", "")).casefold()),
+        "brand_rules": knowledge.get("brand_rules") or {},
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return path
 
 

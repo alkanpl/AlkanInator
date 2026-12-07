@@ -143,6 +143,19 @@ class CardsTests(TestCase):
         self.assertIn(">Stary</h1>", before)
         self.assertNotIn("/theme/", before)
 
+    def test_card_shows_brand_as_producer(self) -> None:
+        rows = self.rows()
+        rows[1].update({"Marki": "Hager", "Atrybut Produktu: Producent": "Berker"})
+        dry = self.dry()
+        dry["products"][1]["changes"].append({"column": "Marki", "old": "Kanlux", "new": "Hager"})
+        view = build_views(rows, dry)[1]
+        after = render_card(view, "after", theme_base=None)
+        self.assertIn("product-spec-badge--manufacturer ai-changed", after)
+        self.assertIn('<span class="val">Hager</span>', after)
+        self.assertIn('<span class="val">Kanlux</span>', render_card(view, "before", theme_base=None))
+        # Plik sprzed wtyczki 2.3 (bez kolumny "Marki"): producent z atrybutu.
+        self.assertIn('<span class="val">Ospel</span>', render_card(build_views(self.rows(), self.dry())[1], "after", theme_base=None))
+
     def test_signature_lists_only_products_to_write(self) -> None:
         self.assertEqual(changes_signature(self.dry()), frozenset({("id:2", "Title", "Stary", "Nowy <b>")}))
 

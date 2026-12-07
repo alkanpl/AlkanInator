@@ -20,6 +20,26 @@ from fill_cable_1m_from_siblings import (  # noqa: E402
     weight_per_meter,
 )
 
+
+# Lista marek jak z API sklepu: kable maja producenta-fabryke (src/shop_brands.py), nie "Polski Producent".
+from unittest.mock import patch  # noqa: E402
+
+from shop_brands import ShopBrands  # noqa: E402
+
+TEST_BRANDS = ShopBrands.from_knowledge({
+    "brands": [{"name": "Elektrokabel", "slug": "elektrokabel", "baselinker_id": 1937263, "producer_company": "ELEKTROKABEL"}],
+    "brand_rules": {"by_data": ["polski-producent"], "no_brand": []},
+})
+_brands_patch = patch.object(ShopBrands, "load", return_value=TEST_BRANDS)
+
+
+def setUpModule() -> None:
+    _brands_patch.start()
+
+
+def tearDownModule() -> None:
+    _brands_patch.stop()
+
 ATTRS = [ATTR_PREFIX + name for name in ("Długość", "Producent", "Kolor", "Dane producenta", "Napięcie [V]", "Typ izolacji", "Ekranowany", "Żyła ochronna")]
 
 
@@ -80,7 +100,7 @@ class DecideRowTest(unittest.TestCase):
         result = changes_by_field(decide_row(new, siblings, ATTRS))
 
         self.assertEqual(result["Długość"].new, "1 m")
-        self.assertEqual(result["Producent"].new, "Polski Producent")
+        self.assertEqual(result["Producent"].new, "Elektrokabel")
         self.assertEqual(result["Kolor"].new, "Biały")
         self.assertEqual(result["Dane producenta"].new, "ELEKTROKABEL, Turek")
         self.assertEqual(result["Napięcie [V]"].source, "tytul")
@@ -88,11 +108,11 @@ class DecideRowTest(unittest.TestCase):
         # DISABLE jest tylko na 100 m, wiec nie trafia do odcinka.
         self.assertEqual(result["Product Tags"].new, "Domyślny dla grupy|Odcinek 1m|kampania|PopUpKablePaczkomat|Przewód YDY")
 
-    def test_producer_is_always_polish_and_wrong_insulation_is_fixed(self) -> None:
+    def test_producer_is_factory_from_producer_data_and_wrong_insulation_is_fixed(self) -> None:
         new = row("n", "590/EKB", "Przewód YDY żo 2×1,5 450/750V biały 1m", "Odcinek 1m",
                   Producent="Elektrokabel", **{"Długość": "1m", "Typ izolacji": "X - polietylen"})
         result = changes_by_field(decide_row(new, [sibling("25")], ATTRS))
-        self.assertEqual(result["Producent"].new, "Polski Producent")
+        self.assertNotIn("Producent", result)  # Elektrokabel z "Dane producenta" rodzenstwa - bez zmiany
         self.assertEqual(result["Długość"].new, "1 m")
         self.assertEqual((result["Typ izolacji"].new, result["Typ izolacji"].status), ("PVC", "WARNING"))
 

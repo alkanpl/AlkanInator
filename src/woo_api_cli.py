@@ -31,7 +31,7 @@ from urllib.parse import urlparse
 
 from woo_api.client import WooBridgeClient, WooBridgeError
 from woo_api.customers import pull_customers
-from woo_api.knowledge import write_knowledge, write_variant_groups
+from woo_api.knowledge import write_brands, write_knowledge, write_variant_groups
 from woo_api.pull import pull_products, read_sku_file
 from woo_api.push import PushOptions, run_push, run_revert
 
@@ -231,6 +231,12 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"-> {groups_path}")
                 else:
                     print("Wtyczka sklepu nie podaje grup wariantów (wersja API przed 2.1) - zaktualizuj alkan-inator-bridge.")
+                brands_path = write_brands(knowledge, Path(args.dictionaries_dir))
+                if brands_path:
+                    print(f"Marek (producentów z BaseLinkera): {len(knowledge['brands'])}")
+                    print(f"-> {brands_path}")
+                else:
+                    print("Wtyczka sklepu nie podaje marek (wersja API przed 2.3) - zaktualizuj alkan-inator-bridge.")
                 return 0
 
             if args.command == "pull":
