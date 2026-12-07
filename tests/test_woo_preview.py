@@ -159,6 +159,23 @@ class CardsTests(TestCase):
     def test_signature_lists_only_products_to_write(self) -> None:
         self.assertEqual(changes_signature(self.dry()), frozenset({("id:2", "Title", "Stary", "Nowy <b>")}))
 
+    def test_signature_ignores_order_of_categories_and_tags(self) -> None:
+        # Sklep podaje kategorie o tej samej nazwie w roznych galeziach w zmiennej kolejnosci;
+        # inna kolejnosc to nie zmiana w sklepie (dawniej "Sklep zmienil sie od podgladu").
+        def dry(old: str, new: str, tags: str) -> dict:
+            return {"products": [{"id": 5, "status": "changed", "changes": [
+                {"column": "Kategorie produktów", "old": old, "new": new},
+                {"column": "Product Tags", "old": "", "new": tags},
+            ]}]}
+
+        first = dry("G>Hermetyczne|L>Hermetyczne", "G>Hermetyczne|L>Hermetyczne|S", "a|b")
+        second = dry("L>Hermetyczne|G>Hermetyczne", "L>Hermetyczne|G>Hermetyczne|S", "b|a")
+        self.assertEqual(changes_signature(first), changes_signature(second))
+        self.assertNotEqual(changes_signature(first), changes_signature(dry("G>Hermetyczne", "G>Hermetyczne|L>Hermetyczne|S", "a|b")))
+        # Kolejnosc zdjec ma znaczenie (pierwsze = glowne) - tu dalej liczy sie kolejnosc.
+        images = lambda value: {"products": [{"id": 5, "status": "changed", "changes": [{"column": "Image URL", "old": "", "new": value}]}]}
+        self.assertNotEqual(changes_signature(images("a.jpg|b.jpg")), changes_signature(images("b.jpg|a.jpg")))
+
     def test_change_html_lists_and_cleared_fields(self) -> None:
         html = change_html("Product Tags", "A|B", "B|C")
         self.assertIn("<ins>+ C</ins>", html)

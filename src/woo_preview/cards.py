@@ -30,6 +30,10 @@ LIST_COLUMNS = {
     "_alkan_compatible_product_ids",
     "Image URL",
 }
+# Listy bez kolejnosci (zbiory w WordPressie). Sklep podaje kategorie o tej samej nazwie
+# w roznych galeziach (Gniazda elektryczne>Hermetyczne i Laczniki i wylaczniki>Hermetyczne)
+# raz w jednej, raz w drugiej kolejnosci - podpis zmian porownuje je jako zbior.
+UNORDERED_LIST_COLUMNS = {"Kategorie produktów", "Product Tags"}
 HTML_COLUMNS = {"Content", "Short Description"}
 # Od tych kolumn sklep liczy metody dostawy (Flexible Shipping po klasie wysylkowej i wadze).
 SHIPPING_COLUMNS = ("Shipping Class", "Weight", "Length", "Width", "Height")
@@ -191,8 +195,13 @@ def changes_signature(dry: dict[str, Any]) -> frozenset[tuple[str, str, str, str
     Stara wartosc tez sie liczy: gdy ktos zmienil produkt po podgladzie, zapis nadpisalby
     wartosc, ktorej uzytkownik nie widzial.
     """
+    def text(column: str, value: Any) -> str:
+        if column in UNORDERED_LIST_COLUMNS:
+            return LIST_SEPARATOR.join(sorted(split_list(value)))
+        return _text(value)
+
     return frozenset(
-        (product_key(product), change["column"], _text(change.get("old")), _text(change.get("new")))
+        (product_key(product), change["column"], text(change["column"], change.get("old")), text(change["column"], change.get("new")))
         for product in dry.get("products", [])
         if product.get("status") == "changed"
         for change in product.get("changes", [])

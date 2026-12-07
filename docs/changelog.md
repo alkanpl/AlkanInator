@@ -2,6 +2,11 @@
 
 Najważniejsze zmiany dla osób korzystających z AlkanInatora, od najnowszych. Jak z nich korzystać: [instrukcja](instrukcja.md).
 
+## 2026-12-07
+
+- **„Wgraj zmiany do sklepu” nie przerywa podglądu postępu po jednym błędzie połączenia.** Przy długim zapisie (np. kategorie 7944 produktów na produkcji) strona potrafiła pokazać „Coś poszło nie tak – Failed to fetch”, choć zapis w sklepie trwał dalej i skończył się poprawnie. Teraz strona przez około 30 sekund ponawia zapytanie o postęp i dopiero potem pokazuje błąd. Komunikat podpowiada wtedy, żeby odświeżyć stronę (F5) przed ponownym wgraniem pliku, bo zapis mógł się już dokończyć.
+- **„Wgraj zmiany do sklepu” nie zgłasza już fałszywie „Sklep zmienił się od podglądu” przy kategoriach.** Sklep ma kategorie o tej samej nazwie w różnych gałęziach (np. „Hermetyczne”, „Natynkowe” i „Pojedyncze” zarówno w Gniazdach elektrycznych, jak i w Łącznikach i wyłącznikach). Kolejność takich kategorii potrafiła się zmienić między podglądem a zapisem i aplikacja brała to za zmianę w sklepie. Teraz kategorie i tagi porównuje bez względu na kolejność.
+
 ## 2026-12-02
 
 - **Producent to teraz marka – taka jak w BaseLinkerze.** Sklep pokazuje producenta z Produkty → Marki, a lista marek to lista producentów z BaseLinkera. AlkanInator to rozumie:

@@ -30,6 +30,11 @@ let shown = PAGE;
 let mode = "both";
 let filter = "";
 let poller = null;
+let refreshing = false;
+let networkFailures = 0;
+// Ile nieudanych polaczen z rzedu (odpytywanie co sekunde) zanim strona pokaze blad.
+// Pojedyncze "Failed to fetch" przy dlugim zapisie nie oznacza, ze aplikacja padla.
+const NETWORK_RETRIES = 30;
 let dismissedError = "";
 let profilesFilled = false;
 
@@ -50,7 +55,14 @@ function label(column) {
 
 async function api(path, options = {}) {
   const headers = Object.assign({ "X-Key": KEY }, options.headers || {});
-  const response = await fetch(path, Object.assign({}, options, { headers }));
+  let response;
+  try {
+    response = await fetch(path, Object.assign({}, options, { headers }));
+  } catch (error) {
+    const networkError = new Error(error.message || "Brak połączenia z aplikacją");
+    networkError.network = true;
+    throw networkError;
+  }
   let data = {};
   try { data = await response.json(); } catch (e) { /* pusta odpowiedz */ }
   if (!response.ok) throw new Error(data.error || `Błąd ${response.status}`);
@@ -89,19 +101,31 @@ function fail(message) {
 // --- stan aplikacji -----------------------------------------------------------------------
 
 async function refresh() {
+  if (refreshing) return; // poprzednie zapytanie jeszcze trwa
+  refreshing = true;
   try {
     state = await api("/api/state");
+    const session = state.session;
+    if (session && session.version !== productsVersion && state.job.state !== "running") {
+      const data = await api("/api/products");
+      products = data.products;
+      productsVersion = data.version;
+      shown = PAGE;
+    }
+    networkFailures = 0;
   } catch (error) {
+    if (error.network && ++networkFailures < NETWORK_RETRIES) {
+      startPolling(); // chwilowy brak polaczenia - ponawiamy, zadanie w aplikacji trwa dalej
+      return;
+    }
+    networkFailures = 0;
     stopPolling();
-    fail(error.message);
+    fail(error.network
+      ? `Brak połączenia z aplikacją (${error.message}). Jeśli trwał zapis, mógł się dokończyć - odśwież stronę (F5), zanim wgrasz plik ponownie.`
+      : error.message);
     return;
-  }
-  const session = state.session;
-  if (session && session.version !== productsVersion && state.job.state !== "running") {
-    const data = await api("/api/products");
-    products = data.products;
-    productsVersion = data.version;
-    shown = PAGE;
+  } finally {
+    refreshing = false;
   }
   render();
 }
