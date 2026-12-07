@@ -64,6 +64,8 @@ Krótkie nazwy dla sprzedawców przy ladzie – nie tytuły SEO. Same parametry 
 
 ### Zmiany w produktach, które już są w sklepie
 
+Jeśli przekazujesz nowe drzewo kategorii dla „Gniazdka i łączniki”, poproś o plik z przyporządkowaniem produktów. W arkuszu „Przyporządkowanie” są osobne kolumny dla dwóch poziomów podkategorii, pełne ścieżki, źródło decyzji i status. Pełne ścieżki zawierają też wszystkie kategorie nadrzędne: produkt z „Przyciski > Dzwonkowe” występuje również w „Przyciski”. Arkusz „Do sprawdzenia” zbiera pozycje, dla których dane nie dają pewnego przypisania. Przejrzyj go przed utworzeniem kategorii lub przygotowaniem importu. Sam plik kontrolny nie wprowadza zmian w sklepie.
+
 Poprawki tytułów, opisów, kategorii, tagów, atrybutów, wag, wymiarów, klas wysyłkowych, zdjęć, Up-Sells i Cross-Sells. Cen i stanów nie zmieniamy – należą do Baselinkera.
 
 - **Zlecenie:** „Pobierz ze sklepu produkty z kategorii … i popraw …” albo „wgraj zmiany z pliku output/…xlsx na produkcję”.

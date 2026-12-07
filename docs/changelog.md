@@ -2,6 +2,24 @@
 
 Najważniejsze zmiany dla osób korzystających z AlkanInatora, od najnowszych. Jak z nich korzystać: [instrukcja](instrukcja.md).
 
+## 2026-12-07
+
+- **Uzupełnienie kategorii gniazdek i łączników po pierwszym wgraniu.** Plik poprawkowy powstał ze świeżego eksportu produkcyjnego i tylko dodaje kategorie: wszystkie 7944 produkty do „Serie i producenci”, 313 gniazd hermetycznych także do „Zewnętrzne i ogrodowe” oraz 80 ściemniaczy z potwierdzoną obsługą LED do „Ściemniacze LED”. Dotychczasowe ścieżki producentów i serii zostają zachowane. Kolejne 58 ściemniaczy bez potwierdzenia LED jest w osobnym arkuszu do sprawdzenia. Przygotowano też próbkę sześciu produktów. Podgląd produkcyjny całego pliku i próbki wykazał zero błędów oraz zero ostrzeżeń. Niczego w sklepie nie zapisano.
+
+## 2026-12-04
+
+- **Nowe kategorie bez zmiany obecnego menu.** Wszystkie dotychczasowe przypisania 7944 produktów, w tym producent i seria, pozostają w obecnej hierarchii. Plik do wgrania dodaje obok nich nowe kategorie funkcjonalne i kolorystyczne. Podkategoria „Ściemniacze” z przesłanego drzewa nie istnieje w sklepie (jest „Ściemniacze LED”), więc 138 produktów trafia na razie do kategorii nadrzędnej „Ściemniacze i sterowniki”. Podgląd produkcyjny wykazał 7944 zmiany bez błędów; 230 ostrzeżeń dotyczy produktów edytowanych po eksporcie, lecz ich kategorie nie zmieniły się. Niczego w sklepie nie zapisano.
+
+## 2026-12-03
+
+- **Plik kategorii gniazdek i łączników do wgrania.** Przygotowano kopię eksportu 7944 produktów z produkcji z nowymi przypisaniami w kolumnie kategorii. Kolekcje kolorystyczne obejmują teraz wszystkie grupy, także ramki, przyciski, sterowniki i akcesoria; poprawka dodała je do 1909 produktów. Podgląd w sklepie wykazał 7944 zmiany bez błędów; 169 ostrzeżeń dotyczy produktów edytowanych po pobraniu eksportu, ale ich kategorie pozostały takie same. Sześciu podkategorii producentów nie ma jeszcze w sklepie, dlatego plik używa istniejącej kategorii nadrzędnej „Serie i producenci”. Zmian w sklepie nie zapisano.
+
+## 2026-12-02
+
+- **Pełny przegląd przypisań gniazdek i łączników.** Sprawdzono 7944 produkty z produkcji. Poprawiono 286 przypisań, m.in. usunięto „Z klapką” przy atrybucie „Klapka: Brak”, dodano brakujące ładowarki USB i oddzielono przyciski od łączników w starszych nazwach typu Karlik. Nowy plik zawiera arkusz różnic; jedno wcześniejsze potwierdzenie wymaga ponownego sprawdzenia, bo propozycja kategorii tego produktu się zmieniła.
+- **Akcesoria do osprzętu – poprawione przypisanie.** Klucz do gniazda DATA oraz cztery wkładki i zestawy uszczelniające trafiły do „Pozostałe”, a nie do „Klawisze i pokrywy”. O rodzaju akcesorium decyduje główny rzeczownik w nazwie; samo wspomnienie klawisza lub pokrywy nie wystarcza.
+- **Nowe drzewo „Gniazdka i łączniki” – plik kontrolny.** Produkty z tej kategorii można przyporządkować do nowego drzewa na podstawie atrybutów Typ produktu i Podtyp produktu, z osobną kontrolą łączników i przycisków. Każdy produkt przypisany do podkategorii jest też jawnie przypisany do wszystkich jej kategorii nadrzędnych. Skoroszyt pokazuje główną ścieżkę, dodatkowe pasujące podkategorie, producenta i wybrane kolekcje kolorystyczne oraz osobny arkusz pozycji do sprawdzenia. Jest propozycją do przeglądu, nie plikiem do bezpośredniego wgrania do sklepu.
+
 ## 2026-11-18
 
 - **Nazwy do Ekonoma – nowy format pliku wynikowego.** Plik z gotowymi nazwami ma teraz kodowanie UTF-8 z BOM i tylko trzy kolumny: Kod towaru, Nazwa towaru i Nazwa dodatkowa (bez LP, kodu producenta, jednostki, ceny i waluty). Dzięki UTF-8 znaki takie jak „°” czy „≤” nie zamieniają się już w „?”. Pliki z Ekonoma na wejściu i raport kontrolny bez zmian.
